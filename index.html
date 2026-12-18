@@ -112,6 +112,9 @@ textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;borde
 .rv .mc{color:var(--ink)}
 .tip{border:2px solid var(--gold);display:flex;align-items:center;gap:8px}
 .tip>div{flex:1}
+.mode-btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:104px}
+.mode-mon svg{width:64px;height:64px;display:block;margin:0 auto;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .deco-slot{width:62px;height:62px;border:2px dashed var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.6rem;cursor:pointer}
 /* カードバトル */
 #bt{position:fixed;inset:0;z-index:58;padding:0;display:block;background:linear-gradient(#3a2a4d,#1d1a2e 60%,#0f1b20);color:#fff;overflow:hidden}
@@ -454,7 +457,7 @@ function endB(){if(!B)return;const o=$("bt");if(o)o.remove();B=null;save();rende
 
 // ---- 難易度（モード） ----
 // p: 最初に持っている電気 / hp: 敵HPの倍率
-const MODES=[{k:"easy",n:"イージー",p:300,hp:.7},{k:"normal",n:"ノーマル",p:100,hp:1},{k:"hard",n:"ハード",p:50,hp:1.5}];
+const MODES=[{k:"easy",n:"イージー",p:300,hp:.7,m:0},{k:"normal",n:"ノーマル",p:100,hp:1,m:14},{k:"hard",n:"ハード",p:50,hp:1.5,m:23}];
 const modeHP=()=>(MODES.find(m=>m.k==S.mode)||MODES[1]).hp;
 
 // ---- 牧場の飾り・実績 ----
@@ -655,7 +658,7 @@ applySkin();
   if(!(st.dist||S.cert||S.eggs)){
     // 新しく始めるときは、「はじめる」の後に難易度を選んでから開始
     $("modes").style.display="none";
-    $("modes").innerHTML=MODES.map(m=>`<button class="btn" data-mode="${m.k}">${m.n}<br><small>開始の電気 ${m.p}</small></button>`).join("");
+    $("modes").innerHTML=MODES.map(m=>`<button class="btn mode-btn" data-mode="${m.k}"><span class="mode-mon">${cr(m.m)}</span>${m.n}<br><small>開始の電気 ${m.p}</small></button>`).join("");
     $("modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;const m=MODES.find(x=>x.k==b.dataset.mode);S.mode=m.k;S.p=m.p;save();startGame()};
     $("start").onclick=()=>{$("start").style.display="none";$("modes").style.display="";};
   }else{
