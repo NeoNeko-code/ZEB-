@@ -112,6 +112,36 @@ textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;borde
 .rv .mc{color:var(--ink)}
 .tip{border:2px solid var(--gold);display:flex;align-items:center;gap:8px}
 .tip>div{flex:1}
+.deco-slot{width:62px;height:62px;border:2px dashed var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.6rem;cursor:pointer}
+/* カードバトル */
+#bt{position:fixed;inset:0;z-index:58;padding:0;display:block;background:linear-gradient(#3a2a4d,#1d1a2e 60%,#0f1b20);color:#fff;overflow:hidden}
+#bbody{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+#bbody.shake{animation:shk .4s}
+@keyframes shk{20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,3px)}80%{transform:translate(4px,-2px)}}
+#bfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#bfx .flash{position:absolute;inset:0;background:var(--fc);animation:fl .45s forwards}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+.dm.heal{color:#4fd6a8}.dm.sh{color:#5ab0ff}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.05rem}
+.bar2.big{height:18px}
+.bstage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:26vh}
+.bstage .en{width:min(44vw,180px)}
+.tele{font-weight:900;color:#ffd54a;animation:blink 1s infinite;margin-top:4px}
+.bpl{font-weight:900;font-size:.95rem}
+.bturn{font-size:.85rem;opacity:.9;text-align:center}
+.bhand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cd{position:relative;width:98px;min-height:132px;border-radius:14px;border:2px solid var(--c);background:linear-gradient(#2b2446,#15112a);color:#fff;padding:22px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent);transition:transform .15s}
+.cd:active{transform:scale(.94)}
+.cd:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.cd svg{width:52px;height:52px}
+.cd .cost{position:absolute;top:-9px;left:-9px;width:28px;height:28px;border-radius:50%;background:#ffd54a;color:#222;font-weight:900;display:flex;align-items:center;justify-content:center}
+.cd .cn{font-size:.72rem;font-weight:900;line-height:1.1;text-align:center}
+.cd small{font-size:.66rem;color:var(--c);font-weight:900}
+.bfoot{display:flex;gap:8px;justify-content:center;margin-top:auto}
+.bres{text-align:center;font-weight:900;min-height:2em}
+.bwin{font-size:1.5rem;font-weight:900;color:#ffd54a;animation:pop .5s}
+.blose{font-size:1.2rem;font-weight:900;color:#ff8a8a}
+.slots{flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -126,7 +156,7 @@ textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;borde
   <main id="view"></main>
   <nav id="tabs" role="group" aria-label="メニュー"></nav>
 </div>
-<div id="title"><div class="tm" id="tm" aria-hidden="true"></div><div class="logo">ZEB<br>モンスター牧場</div><p class="ps" style="margin:0">電気を創る、ふしぎな仲間を集めよう</p><button class="btn start" id="start" type="button">はじめる</button><p class="ps" id="tst" style="margin:0"></p></div>
+<div id="title"><div class="tm" id="tm" aria-hidden="true"></div><div class="logo">ZEB<br>モンスター牧場</div><p class="ps" style="margin:0">電気を創る、ふしぎな仲間を集めよう</p><button class="btn start" id="start" type="button">はじめる</button><div id="modes" class="acts" style="justify-content:center;flex-wrap:wrap"></div><p class="ps" id="tst" style="margin:0"></p></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -144,7 +174,7 @@ const pw=id=>sv(id,0)*3+sv(id,2);
 const vib=p=>{try{if(S.snd&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 
 function nq(){return{tap:0,hatch:0,merge:0,ev:0,rare:0,upg:0,new:0,win:0,got:[]}}
-function def(){return{p:0,run:0,eggs:0,pity:0,own:Array.from({length:24},()=>({lv:0,x:0})),panel:0,tap:0,auto:false,cert:0,day:"",streak:0,ch:0,party:[],clr:0,q:nq(),snd:true,bgm:true,skin:"",tip:0,rk:0,t:Date.now()}}
+function def(){return{p:0,run:0,eggs:0,pity:0,own:Array.from({length:24},()=>({lv:0,x:0})),panel:0,tap:0,auto:false,cert:0,day:"",streak:0,ch:0,party:[],clr:0,q:nq(),snd:true,bgm:true,skin:"",tip:0,rk:0,deco:[null,null,null,null],mode:"normal",t:Date.now()}}
 let S=def(),tab=0,last=null,sub=0,B=null,wipeArm=false,autoT=0;
 try{const j=JSON.parse(localStorage.getItem("zebnuma")||"null");if(j&&j.own)S=Object.assign(def(),j,{q:Object.assign(nq(),j.q)})}catch(e){}
 function save(){S.t=Date.now();try{localStorage.setItem("zebnuma",JSON.stringify(S))}catch(e){}}
@@ -174,7 +204,7 @@ function stats(){
   S.own.forEach((o,id)=>{if(o.lv){dist++;ec[Math.floor(id/6)]++;sum+=BASE[rar(id)]*o.lv;for(let k=0;k<4;k++)tt[k]+=sv(id,k)*(1+.25*(o.lv-1))*(o.ev?1.5:1)}});
   let m=(1+.1*S.panel)*(1+.1*S.cert)*(1+.2*Math.floor(dist/6));
   ec.forEach(n=>{if(n==6)m*=1.5});
-  m*=(1+tt[0]/300)*(1+.05*S.clr);
+  m*=(1+tt[0]/300)*(1+.05*S.clr)*(1+.01*decoP())*(1+.01*achN());
   return{ps:sum*m,dist,m,ec,tt};
 }
 const hc=()=>Math.floor(15*Math.pow(1.17,S.eggs)*(1-Math.min(.4,stats().tt[3]/500)));
@@ -317,41 +347,142 @@ function pst(){
 function btH(){
   const q=pst();
   const seg=`<div class="acts" style="margin:0 0 10px"><button class="btn sm ${sub==0?"":"sub"}" data-sub="0">ステージ</button><button class="btn sm ${sub==1?"":"sub"}" data-sub="1">部隊編成</button></div>`;
-  if(sub==0)return seg+`<div class="card up">${earth()}<div><b>地球の浄化 ${S.clr}/6</b><p>浄化するたびに全体の電気 +5%。弱点の属性で攻めるとダメージ2倍。</p></div></div>`+E.map((e,i)=>`<div class="card up"><div style="width:56px;flex:none">${en(i,i<S.clr)}</div><div><b>${e.n}</b>${i<S.clr?" ✓":""}<p>${e.d}</p><small class="ps">HP ${fmt(e.hp)} ・ 弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div><button class="btn sm" data-go2="${i}" ${i>S.clr||!q.p.length?"disabled":""}>${i>S.clr?"🔒":"出撃"}</button></div>`).join("")+infH();
+  if(sub==0)return seg+`<div class="card up">${earth()}<div><b>地球の浄化 ${S.clr}/6</b><p>浄化するたびに全体の電気 +5%。弱点の属性で攻めるとダメージ2倍。</p></div></div>`+E.map((e,i)=>`<div class="card up"><div style="width:56px;flex:none">${en(i,i<S.clr)}</div><div><b>${e.n}</b>${i<S.clr?" ✓":""}<p>${e.d}</p><small class="ps">HP ${fmt(e.hp*modeHP())} ・ 弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div><button class="btn sm" data-go2="${i}" ${i>S.clr||!q.p.length?"disabled":""}>${i>S.clr?"🔒":"出撃"}</button></div>`).join("")+infH();
   const own=S.own.map((o,i)=>({o,i})).filter(x=>x.o.lv).sort((a,b)=>pw(b.i)*b.o.lv-pw(a.i)*a.o.lv);
-  return seg+`<div class="card"><b>部隊(${q.p.length}/4)</b> <button class="btn sm sub" data-form="1">おすすめ編成</button><div class="slots">${[0,1,2,3].map(j=>`<span>${S.party[j]!==undefined?cr(S.party[j]):"+"}</span>`).join("")}</div><p class="ps" style="margin:0">攻撃 ${fmt(q.dps)}/秒 ・ クリティカル ${(q.crit*100).toFixed(0)}% ・ 制限時間 ${q.T.toFixed(0)}秒</p></div>${own.length?`<div class="dex">${own.map(x=>`<button class="mc pm ${RAR[rar(x.i)]} ${S.party.includes(x.i)?"on":""}" data-pt="${x.i}">${cr(x.i)}${nm(x.i)}<br>Lv${x.o.lv}</button>`).join("")}</div>`:"<p class='ps'>まずはたまごをふ化しよう。</p>"}`;
+  return seg+`<div class="card"><b>部隊(${q.p.length}/${deckSize()})</b> <button class="btn sm sub" data-form="1">おすすめ編成</button><div class="slots">${[0,1,2,3,4,5].map(j=>`<span>${j>=deckSize()?"🔒":S.party[j]!==undefined?cr(S.party[j]):"+"}</span>`).join("")}</div><p class="ps" style="margin:0">手札3枚 ・ エネルギー3 ・ 10ターン以内に浄化</p></div>${own.length?`<div class="dex">${own.map(x=>`<button class="mc pm ${RAR[rar(x.i)]} ${S.party.includes(x.i)?"on":""}" data-pt="${x.i}">${cr(x.i)}${nm(x.i)}<br>Lv${x.o.lv}</button>`).join("")}</div>`:"<p class='ps'>まずはたまごをふ化しよう。</p>"}`;
 }
+// ---- カードバトル ----
+// カードの種類（仲間の属性で決まる）
+const CT=[{n:"攻撃",ic:"⚔️",c:"#ff6b57"},{n:"守り",ic:"🛡️",c:"#5ab0ff"},{n:"回復",ic:"💚",c:"#4fd6a8"},{n:"ひらめき",ic:"✨",c:"#c08cff"}];
+const deckSize=()=>[2,3,4,5,6][Math.min(S.cert,4)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function cardOf(id){const o=S.own[id],m=(1+.25*(o.lv-1))*(o.ev?1.5:1);return{id,t:Math.floor(id/6),rar:rar(id),cost:rar(id)+1,pw:m*(.8+sv(id,0)/40)}}
+function cardVal(c){const v=B.unit*c.pw;return c.t==0?v*(c.t==E[B.i].w?2:1):c.t==1?v*.8:c.t==2?v*.6:0}
+function cardText(c){const v=fmt(Math.round(cardVal(c)));return c.t==0?(c.t==E[B.i].w?`弱点 ${v}`:`攻撃 ${v}`):c.t==1?`守り ${v}`:c.t==2?`回復 ${v}`:"次の攻撃+50%"}
+function drawOne(){if(!B.deck.length){if(!B.disc.length)return;B.deck=shuffle(B.disc);B.disc=[]}B.hand.push(B.deck.pop())}
+function fx(t,cls,side){const s=document.createElement("span");s.className=cls;s.textContent=t;s.style.left=(35+Math.random()*30)+"%";s.style.top=side=="enemy"?"30%":"60%";$("bfx").appendChild(s);setTimeout(()=>s.remove(),900)}
+function flash(c){const f=document.createElement("div");f.className="flash";f.style.setProperty("--fc",c);$("bfx").appendChild(f);setTimeout(()=>f.remove(),450)}
+function shake(){const bb=$("bbody");bb.classList.remove("shake");void bb.offsetWidth;bb.classList.add("shake")}
+function confetti(){for(let k=0;k<30;k++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360},90%,60%);animation-delay:${Math.random()*.5}s`;$("bfx").appendChild(c);setTimeout(()=>c.remove(),2600)}}
 function startBattle(i,inf=false){
   const q=pst();if(!q.p.length||B)return;
   if(inf){if(S.clr<6)return}else if(i>S.clr)return;
-  const rk=inf?S.rk:0,hp=E[i].hp*(1+rk*0.6);
-  B={i,inf,rk,hp,max:hp,t:q.T,T:q.T,q,n:0,done:false};
-  const o=document.createElement("div");o.id="bt";
-  o.innerHTML=`<div class="bh"><b>${E[i].n}${inf?` 周回ランク${rk+1}`:""} 弱点:${EL[E[i].w].n}</b><div class="bar2"><i id="bhp" style="width:100%"></i></div><div class="bar2"><i id="btb" style="width:100%"></i></div></div><div class="bs" id="bs"><div class="en" id="ben">${en(i,false)}</div></div><div class="bp">${q.p.map((id,j)=>`<span style="animation-delay:${j*.15}s">${cr(id)}</span>`).join("")}</div><button class="btn sub" id="bq" type="button" style="color:#fff">にげる</button>`;
-  document.body.appendChild(o);sfx("alarm");vib(40);
-  $("bq").onclick=endB;B.iv=setInterval(bt,100);
+  const rk=inf?S.rk:0,max=E[i].hp*(1+rk*.6)*modeHP(),unit=max/12,mx=unit*(6+2*S.cert);
+  const deck=shuffle(S.party.slice(0,deckSize()).filter(id=>S.own[id]&&S.own[id].lv).map(cardOf));
+  B={i,inf,rk,hp:max,max,unit,turn:1,maxTurn:10,energy:3,pl:{hp:mx,max:mx,sh:0},deck,hand:[],disc:[],buff:false,stun:false,charge:false,done:false,busy:false,res:"",fxs:""};
+  for(let k=0;k<3;k++)drawOne();
+  const o=document.createElement("div");o.id="bt";o.innerHTML=`<div id="bbody"></div><div id="bfx"></div>`;
+  o.onclick=battleClick;document.body.appendChild(o);
+  sfx("alarm");vib(40);renderBattle();
 }
-function endB(){if(B){clearInterval(B.iv);const o=$("bt");if(o)o.remove();B=null;save();render()}}
-function bt(){
-  if(!B||B.done)return;const e=E[B.i];let d=0;
-  B.q.ms.forEach(x=>{d+=x.d/10*(Math.floor(x.id/6)==e.w?2:1)});
-  const crit=Math.random()<B.q.crit;if(crit)d*=2;
-  B.hp-=d;B.t-=.1;B.n++;
-  if(B.n%3==0){
-    const s=document.createElement("span");s.className="dm"+(crit?" cr":"");s.textContent=fmt(d*3);s.style.cssText=`left:${30+Math.random()*40}%;top:${25+Math.random()*30}%`;$("bs").appendChild(s);setTimeout(()=>s.remove(),800);
-    const en_=$("ben");en_.classList.add("hit");setTimeout(()=>en_.classList.remove("hit"),120);
-    if(S.snd)nt(220+Math.random()*80,.05,"square",.03);
+function renderBattle(){
+  const b=B;if(!b)return;const e=E[b.i];
+  const hpP=Math.max(0,b.hp/b.max*100),plP=Math.max(0,b.pl.hp/b.pl.max*100);
+  $("bbody").innerHTML=`
+   <div class="bhead"><b>${e.n}${b.inf?` 周回ランク${b.rk+1}`:""}</b><small>弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div>
+   <div class="bar2 big"><i style="width:${hpP}%;background:#e0443a"></i></div>
+   <div class="bstage"><div class="en ${b.fxs}" id="ben">${en(b.i,b.done&&b.hp<=0)}</div>${b.charge?`<div class="tele">⚠️ 力をためている…</div>`:""}</div>
+   <div class="bpl"><span>あなた ❤ ${fmt(Math.max(0,Math.round(b.pl.hp)))}/${fmt(Math.round(b.pl.max))}${b.pl.sh>0?` 🛡 ${fmt(Math.round(b.pl.sh))}`:""}</span><div class="bar2"><i style="width:${plP}%;background:#4fd6a8"></i></div></div>
+   <div class="bturn">ターン ${b.turn}/${b.maxTurn} ・ エネルギー ${"⚡".repeat(b.energy)||"0"}${b.buff?" ・ ✨ひらめき中":""}${b.stun?" ・ ⚡停電中":""}</div>
+   <div class="bhand">${b.hand.map((c,k)=>`<button class="cd" data-cd="${k}" style="--c:${CT[c.t].c}" ${c.cost>b.energy||b.done||b.busy?"disabled":""}><span class="cost">${c.cost}</span>${cr(c.id)}<span class="cn">${c.rar==3?"★":""}${nm(c.id)}</span><small>${cardText(c)}</small></button>`).join("")||"<p class='ps'>手札がありません</p>"}</div>
+   <div class="bfoot">${b.done?"":`<button class="btn" data-end="1" ${b.busy?"disabled":""}>ターン終了</button>`}<button class="btn sub" data-flee="1" style="color:#fff">${b.done?"もどる":"にげる"}</button></div>
+   ${b.res?`<div class="bres">${b.res}</div>`:""}`;
+}
+function battleClick(e){
+  const b=B;if(!b)return;
+  if(e.target.closest("[data-flee]")){endB();return}
+  if(b.done||b.busy)return;
+  if(e.target.closest("[data-end]")){enemyTurn();return}
+  const cd=e.target.closest("[data-cd]");if(cd)playCard(+cd.dataset.cd);
+}
+function playCard(k){
+  const b=B,c=b.hand[k];if(!c||c.cost>b.energy)return;
+  b.energy-=c.cost;b.hand.splice(k,1);b.disc.push(c);
+  if(c.t==0){
+    let d=cardVal(c)*(b.buff?1.5:1);b.buff=false;
+    const weak=c.t==E[b.i].w,crit=Math.random()<.12;if(crit)d*=2;
+    b.hp-=d;b.fxs="hit";
+    fx(`-${fmt(Math.round(d))}`,crit||weak?"dm cr":"dm","enemy");flash("#ff6b57");
+    b.res=`${weak?"弱点!! ":""}${crit?"CRITICAL! ":""}${nm(c.id)}の攻撃`;
+  }else if(c.t==1){
+    const v=cardVal(c);b.pl.sh=Math.min(b.pl.max,b.pl.sh+v);b.fxs="guard";
+    fx(`🛡+${fmt(Math.round(v))}`,"dm sh","player");flash("#5ab0ff");b.res=`${nm(c.id)}が守りを固めた`;
+  }else if(c.t==2){
+    const v=cardVal(c),h=Math.min(v,b.pl.max-b.pl.hp);b.pl.hp+=h;b.fxs="heal";
+    fx(`+${fmt(Math.round(h))}`,"dm heal","player");flash("#4fd6a8");b.res=`${nm(c.id)}が回復!`;
+  }else{
+    b.buff=true;drawOne();b.fxs="heal";fx("✨UP","dm heal","enemy");flash("#c08cff");b.res=`${nm(c.id)}のひらめき! 次の攻撃+50%`;
   }
-  $("bhp").style.width=Math.max(0,B.hp/B.max*100)+"%";$("btb").style.width=Math.max(0,B.t/B.T*100)+"%";
-  if(B.hp<=0)bwin();
-  else if(B.t<=0){B.done=true;clearInterval(B.iv);$("bs").innerHTML=`<div style="font-size:1.5rem;font-weight:900">時間切れ…</div><div>部隊を強くして、弱点の属性で再挑戦!</div>`;$("bq").textContent="もどる"}
+  if(c.rar==3){b.stun=true;b.res+=" ・ ⚡停電!（敵は次の行動を失う）"}
+  if(b.hp<=0){win();return}
+  renderBattle();
+  setTimeout(()=>{if(B===b)b.fxs=""},400);
 }
-function bwin(){
-  B.done=true;clearInterval(B.iv);const i=B.i,first=!B.inf&&i>=S.clr;if(first)S.clr=i+1;if(B.inf)S.rk++;S.q.win++;
-  const rw=Math.floor((stats().ps*(300+200*i)*(first?3:1)*(1+.5*B.rk)+500*(i+1+B.rk))*(1+B.q.fan/100));S.p+=rw;S.run+=rw;
-  const e=$("ben");e.className="en pure";e.innerHTML=en(i,true);sfx("win");vib([60,40,120]);
-  for(let k=0;k<14;k++){const p=document.createElement("span");p.className="pt";p.textContent="✨";const a=Math.random()*6.28,dd=60+Math.random()*80;p.style.cssText=`left:50%;top:40%;--dx:${Math.cos(a)*dd}px;--dy:${Math.sin(a)*dd}px`;$("bs").appendChild(p);setTimeout(()=>p.remove(),600)}
-  setTimeout(()=>{if(!$("bs"))return;$("bs").innerHTML=`<div style="font-size:1.7rem;font-weight:900">浄化!</div><div>${E[i].n}はきれいな心にもどった</div><div>⭐ +${fmt(rw)}${first?"<br>地球がきれいになった(全体の電気 +5%)":""}</div>`;$("bq").textContent="もどる";save()},1300);
+function enemyTurn(){
+  const b=B;if(!b||b.done||b.busy)return;b.busy=true;renderBattle();
+  setTimeout(()=>{
+    if(B!==b)return;
+    if(b.stun){b.stun=false;b.res="敵は停電で動けない!"}
+    else if((b.turn-1)%3==1){b.charge=true;b.res="敵が力をためている…"}
+    else{
+      const d=b.unit*.6*modeHP()*(b.charge?2:1);b.charge=false;
+      const abs=Math.min(b.pl.sh,d);b.pl.sh-=abs;const dmg=d-abs;b.pl.hp-=dmg;
+      b.fxs="";fx(`-${fmt(Math.round(dmg))}`,"dm cr","player");flash("#e0443a");shake();
+      b.res=`敵の攻撃! ${fmt(Math.round(dmg))}ダメージ${abs>0?`（盾で${fmt(Math.round(abs))}防いだ）`:""}`;
+    }
+    renderBattle();
+    setTimeout(()=>{
+      if(B!==b)return;
+      if(b.pl.hp<=0){lose();return}
+      b.turn++;
+      if(b.turn>b.maxTurn){lose("時間切れ…");return}
+      b.energy=3;b.pl.sh=0;b.busy=false;
+      while(b.hand.length<3&&(b.deck.length||b.disc.length))drawOne();
+      renderBattle();
+    },700);
+  },600);
+}
+function win(){
+  const b=B;b.done=true;b.hp=0;const i=b.i,first=!b.inf&&i>=S.clr;if(first)S.clr=i+1;if(b.inf)S.rk++;S.q.win++;
+  const rw=Math.floor(stats().ps*(300+200*i)*(first?3:1)*(1+.5*b.rk)+500*(i+1+b.rk));S.p+=rw;S.run+=rw;
+  b.res=`<div class="bwin">浄化!<br>${E[i].n}はきれいな心にもどった<br>⭐ +${fmt(rw)}${first?"<br>地球がきれいになった(全体の電気 +5%)":""}</div>`;
+  b.fxs="";for(let k=0;k<3;k++)setTimeout(confetti,k*250);flash("#ffd54a");sfx("win");vib([60,40,120]);
+  renderBattle();save();
+}
+function lose(msg="力尽きた…"){const b=B;b.done=true;b.busy=false;b.res=`<div class="blose">${msg}<br>部隊を強くして、弱点の属性で再挑戦!</div>`;renderBattle();save()}
+function endB(){if(!B)return;const o=$("bt");if(o)o.remove();B=null;save();render()}
+
+// ---- 難易度（モード） ----
+// p: 最初に持っている電気 / hp: 敵HPの倍率
+const MODES=[{k:"easy",n:"イージー",p:300,hp:.7},{k:"normal",n:"ノーマル",p:100,hp:1},{k:"hard",n:"ハード",p:50,hp:1.5}];
+const modeHP=()=>(MODES.find(m=>m.k==S.mode)||MODES[1]).hp;
+
+// ---- 牧場の飾り・実績 ----
+const DECO=[{n:"ソーラーパネル",ic:"🔋",p:4,c:1500},{n:"風車",ic:"🌬️",p:4,c:2500},{n:"小川の水車",ic:"💧",p:4,c:3500},{n:"花だん",ic:"🌼",p:2,c:1000}];
+const decoP=()=>(S.deco||[]).reduce((a,id)=>a+(id==null?0:DECO[id].p),0);
+const cnt=()=>S.own.filter(o=>o.lv).length;
+const ACH=[
+ {n:"はじめてのたまご",d:"たまごを1回ふ化",ok:()=>S.eggs>=1},
+ {n:"仲間が10体",d:"図鑑に10体登録",ok:()=>cnt()>=10},
+ {n:"図鑑コンプリート",d:"図鑑24体をそろえる",ok:()=>cnt()>=24},
+ {n:"属性マスター",d:"同じ属性を6体そろえる",ok:()=>[0,1,2,3].some(e=>S.own.slice(e*6,e*6+6).every(o=>o.lv>0))},
+ {n:"ウルトラハンター",d:"ウルトラを入手",ok:()=>S.own.some((o,i)=>o.lv>0&&rar(i)==3)},
+ {n:"きたえ上手",d:"仲間をLv10まで育てる",ok:()=>S.own.some(o=>o.lv>=MAXLV)},
+ {n:"進化の証",d:"仲間を進化させる",ok:()=>S.own.some(o=>o.ev)},
+ {n:"はじめての浄化",d:"敵を1体浄化する",ok:()=>S.clr>=1},
+ {n:"地球をまもる者",d:"全ステージを浄化する",ok:()=>S.clr>=6},
+ {n:"無限への挑戦者",d:"無限周回を3ランク達成",ok:()=>S.rk>=3},
+ {n:"ZEBの認定者",d:"ZEB認定を1回受ける",ok:()=>S.cert>=1},
+ {n:"電気王",d:"この周回で1000万の電気を集める",ok:()=>S.run>=1e7}
+];
+const achN=()=>ACH.filter(a=>a.ok()).length;
+function achH(){
+  const done=achN();
+  return `<div class="card"><b>実績 ${done}/${ACH.length}</b><p class="ps" style="margin:2px 0 0">実績1つにつき、全体の電気+1%</p>${ACH.map(a=>{const ok=a.ok();return `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;opacity:${ok?1:.5}"><span>${ok?"🏅":"🔒"} ${a.n}</span><small class="ps">${a.d}</small></div>`}).join("")}</div>`;
+}
+function decoH(){
+  const slots=S.deco.map((id,j)=>`<button class="deco-slot" data-dslot="${j}" aria-label="飾りの枠${j+1}">${id==null?"＋":DECO[id].ic}</button>`).join("");
+  return `<div class="card"><b>牧場の飾り</b><p class="ps" style="margin:2px 0 0">飾ると全体の電気が増えます。飾った枠をタップすると外せます。（合計 +${decoP()}%）</p><div class="acts" style="justify-content:center;margin-top:8px">${slots}</div><div class="acts">${DECO.map((d,k)=>`<button class="btn sm" data-dbuy="${k}" data-cost="${d.c}">${d.ic}${d.n} ⚡${fmt(d.c)}（+${d.p}%）</button>`).join("")}</div></div>`;
 }
 
 // ---- 進化・無限周回の表示 ----
@@ -361,7 +492,7 @@ function evoH(){
 }
 function infH(){
   if(S.clr<6)return "";
-  const hp=E[5].hp*(1+S.rk*0.6);
+  const hp=E[5].hp*(1+S.rk*0.6)*modeHP();
   return `<div class="card up"><div style="width:56px;flex:none">${en(5,false)}</div><div><b>無限周回 ランク${S.rk+1}</b><p>敵はランクごとに強くなります。クリアするたびに報酬も増えます。</p><small class="ps">HP ${fmt(hp)} ・ 弱点 <b style="color:${EL[E[5].w].c}">${EL[E[5].w].n}</b></small></div><button class="btn sm" data-inf="1" ${S.party.length?"":"disabled"}>出撃</button></div>`;
 }
 
@@ -410,7 +541,7 @@ function render(){
     <div class="card"><b>属性ボーナス</b><p class="ps" style="margin:4px 0 0">${EL.map((e,i)=>`${e.n} ${st.ec[i]}/6`).join(" ・ ")}</p><p>同じ属性を6体そろえると、全体が1.5倍。</p></div>
     <div class="card"><b>きょうのミッション</b>${QS.map((q,i)=>{const v=Math.min(q.g,S.q[q.k]),ok=v>=q.g,got=S.q.got[i];return `<div class="up" style="margin-top:8px"><div><div>${q.n} <small class="ps">${v}/${q.g}</small></div><div class="pbar"><i style="width:${v/q.g*100}%"></i></div></div><button class="btn sm ${ok&&!got?"":"sub"}" data-q="${i}" ${ok&&!got?"":"disabled"}>${got?"受取ずみ":"+"+fmt(qRew(q))}</button></div>`}).join("")}</div>`;
   }else if(tab==1){
-    h=`<div class="card"><b>図鑑 ${st.dist}/24</b><p class="ps" style="margin:4px 0 0">6種ごとに全体の電気+20%。いまの倍率 ×${st.m.toFixed(2)}</p></div><div class="dex">${S.own.map((o,id)=>`<div class="mc ${RAR[rar(id)]}">${cr(id,o.lv>0)}${o.lv?`${o.ev?"★":""}${nm(id)}<br>Lv${o.lv}<br>予備${o.x}/${o.lv+1}`:"???"}</div>`).join("")}</div>`;
+    h=achH()+`<div class="card"><b>図鑑 ${st.dist}/24</b><p class="ps" style="margin:4px 0 0">6種ごとに全体の電気+20%。いまの倍率 ×${st.m.toFixed(2)}</p></div><div class="dex">${S.own.map((o,id)=>`<div class="mc ${RAR[rar(id)]}">${cr(id,o.lv>0)}${o.lv?`${o.ev?"★":""}${nm(id)}<br>Lv${o.lv}<br>予備${o.x}/${o.lv+1}`:"???"}</div>`).join("")}</div>`;
   }else if(tab==2){
     h=`<div class="card up"><div><b>ソーラーパネル Lv${S.panel}</b><p>全体の電気 +10%</p></div><button class="btn" data-u="panel" data-cost="${pc()}">${fmt(pc())}</button></div>
     <div class="card up"><div><b>タップ強化 Lv${S.tap}</b><p>タップの電気 +50%</p></div><button class="btn" data-u="tap" data-cost="${tc()}">${fmt(tc())}</button></div>
@@ -438,6 +569,9 @@ function dexText(){
 function storyH(){return `<div class="card"><b>ものがたり ${S.ch}/${STORY.length}章</b>${STORY.map((s,i)=>`<div class="up" style="margin-top:6px"><span>第${i+1}章 ${i<S.ch?s.n:"???"}</span>${i<S.ch?`<button class="btn sm sub" data-rs="${i}">読む</button>`:`<small class="ps">${s.h}</small>`}</div>`).join("")}</div>`}
 function tick(){
   if(S.tip<TIPS.length&&TIPS[S.tip].ok()){S.tip++;render();return}
+  const got=ACH.filter(a=>a.ok()).map(a=>a.n);
+  if(!S.achList)S.achList=got;
+  else{const nw=got.filter(n=>!S.achList.includes(n));if(nw.length){S.achList=got;toast(`実績解除: ${nw[0]}`)}}
   const st=stats();
   $("pw").textContent="⚡"+fmt(S.p);
   $("ps").textContent=`毎秒 ${fmt(st.ps)} ・ 📖${st.dist}/24`;
@@ -460,14 +594,16 @@ $("view").onclick=e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
   if(b.id=="wipe"){
     if(!wipeArm){wipeArm=true;b.textContent="もう一度押すと全部消えます";return}
-    S=def();last=null;save();wipeArm=false;applySkin();render();return;
+    S=def();save();location.reload();return;
   }
   if(d.h){const r=hatch();if(r)reveal(r);}
   else if(d.h10){const l=hatchMany(10);if(l.length){last=l[l.length-1];revealMany(l)}else toast("電気が足りません")}
   else if(d.tip!==undefined){S.tip++}
-  else if(d.form!==undefined){const w=E[Math.min(S.clr,E.length-1)].w;S.party=S.own.map((o,i)=>({i,s:o.lv?pw(i)*o.lv*(Math.floor(i/6)==w?2:1):0})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,4).map(x=>x.i);toast("おすすめの部隊を組みました")}
+  else if(d.form!==undefined){const w=E[Math.min(S.clr,E.length-1)].w;S.party=S.own.map((o,i)=>({i,s:o.lv?pw(i)*o.lv*(Math.floor(i/6)==w?2:1):0})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,deckSize()).map(x=>x.i);toast("おすすめの部隊を組みました")}
   else if(d.evo!==undefined){const id=+d.evo,c=evoC(id),o=S.own[id];if(o.lv>=MAXLV&&!o.ev&&S.p>=c){S.p-=c;o.ev=1;S.q.upg++;sfx("merge");toast(`${nm(id)}が進化した!`)}}
   else if(d.inf!==undefined){startBattle(5,true);return}
+  else if(d.dbuy!==undefined){const k=+d.dbuy,c=DECO[k].c,j=S.deco.indexOf(null);if(j<0)toast("飾りの空きがありません。枠をタップして外してください");else if(S.p<c)toast("電気が足りません");else{S.p-=c;S.deco[j]=k;sfx("buy");toast(`${DECO[k].n}を飾った`)}}
+  else if(d.dslot!==undefined){const j=+d.dslot;if(S.deco[j]!=null){toast(`${DECO[S.deco[j]].n}を外した`);S.deco[j]=null}}
   else if(d.exp!==undefined){exportSave();return}
   else if(d.imp!==undefined){importSave();return}
   else if(d.u){
@@ -479,14 +615,14 @@ $("view").onclick=e=>{
   else if(d.m){const n=merge();if(n){sfx("merge");S.q.merge+=n}toast(n?`${n}回、合体した`:"合体できるモンスターがいません")}
   else if(d.q!==undefined){const i=+d.q,q=QS[i];if(S.q[q.k]>=q.g&&!S.q.got[i]){S.q.got[i]=1;const g=qRew(q);S.p+=g;S.run+=g;sfx("win");toast(`ミッション達成! +${fmt(g)}`)}}
   else if(d.sub!==undefined){sub=+d.sub}
-  else if(d.pt!==undefined){const id=+d.pt,k=S.party.indexOf(id);if(k>=0)S.party.splice(k,1);else if(S.party.length<4)S.party.push(id);else toast("部隊は4体までです");sfx("buy")}
+  else if(d.pt!==undefined){const id=+d.pt,k=S.party.indexOf(id);if(k>=0)S.party.splice(k,1);else if(S.party.length<deckSize())S.party.push(id);else toast(`部隊は${deckSize()}体までです`);sfx("buy")}
   else if(d.go2!==undefined){startBattle(+d.go2);return}
   else if(d.rs!==undefined){showStory(+d.rs,true);return}
   else if(d.s){S[d.s]=!S[d.s];if(d.s=="bgm")bgm();else sfx("buy")}
   else if(d.k!==undefined){S.skin=d.k;applySkin()}
   else if(d.sh){const t=dexText()+"\n"+location.href;if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast("コピーしました"),()=>toast("コピーできませんでした"))}
   else if(d.pr&&gain()>=1){
-    const add=gain(),keep={auto:S.auto,own:S.own,cert:S.cert+add,snd:S.snd,bgm:S.bgm,skin:S.skin,party:S.party,clr:S.clr,rk:S.rk,ch:S.ch,day:S.day,streak:S.streak,q:S.q};
+    const add=gain(),keep={auto:S.auto,own:S.own,cert:S.cert+add,snd:S.snd,bgm:S.bgm,skin:S.skin,party:S.party,clr:S.clr,rk:S.rk,deco:S.deco,achList:S.achList,mode:S.mode,ch:S.ch,day:S.day,streak:S.streak,q:S.q};
     S=Object.assign(def(),keep);last=null;toast("ZEB認定を受けた!");
   }
   save();render();
@@ -511,11 +647,18 @@ applySkin();
   $("tm").innerHTML=[0,7,14,23].map((i,j)=>`<span style="animation-delay:${j*.2}s">${cr(i)}</span>`).join("");
   $("tst").textContent=st.dist||S.cert?`図鑑 ${st.dist}/24 ・ 認定 ${S.cert}回`:"タップで電気をためて、モンスターを集めよう";
   $("start").textContent=st.dist?"つづきから":"はじめる";
-  $("start").onclick=()=>{
+  const startGame=()=>{
     $("title").remove();ac();sfx("rare");bgm();
     if(off>0&&dt>60)toast(`おかえり! 留守のあいだに ${fmt(off)} たまった`);
     daily();save();render();setTimeout(checkStory,600);
   };
+  $("start").onclick=startGame;
+  if(!(st.dist||S.cert||S.eggs)){
+    // 新しく始めるときは、難易度を選んでから開始
+    $("start").style.display="none";
+    $("modes").innerHTML=MODES.map(m=>`<button class="btn" data-mode="${m.k}">${m.n}<br><small>開始の電気 ${m.p}</small></button>`).join("");
+    $("modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;const m=MODES.find(x=>x.k==b.dataset.mode);S.mode=m.k;S.p=m.p;save();startGame()};
+  }else $("modes").remove();
 })();
 $("view").addEventListener("scroll",()=>$("app").classList.toggle("compact",$("view").scrollTop>60),{passive:true});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
