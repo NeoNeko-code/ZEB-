@@ -242,7 +242,19 @@ function nt(f,d,ty,v,w){const a=ac();if(!a)return;const o=a.createOscillator(),g
 const SF={tap:()=>nt(660+Math.random()*120,.08,"triangle",.08),hatch:()=>[523,659,784].forEach((f,i)=>nt(f,.15,"square",.05,i*.08)),rare:()=>[523,659,784,1047,1319].forEach((f,i)=>nt(f,.25,"triangle",.1,i*.09)),merge:()=>[392,523,659].forEach((f,i)=>nt(f,.18,"sine",.1,i*.07)),buy:()=>{nt(880,.08,"square",.04);nt(1175,.12,"square",.04,.07)},alarm:()=>[440,330,440,330].forEach((f,i)=>nt(f,.15,"sawtooth",.05,i*.16)),win:()=>[659,784,988,1319].forEach((f,i)=>nt(f,.2,"triangle",.1,i*.1))};
 function sfx(k){if(S.snd&&SF[k])SF[k]()}
 const SC=[0,2,4,7,9,12,9,7,4,2,4,7,9,7,4,2];
-function bgm(){clearInterval(bgmI);bgmI=null;if(!S.bgm)return;ac();bgmI=setInterval(()=>{if(!S.bgm)return;nt(262*Math.pow(2,SC[bs%16]/12),.35,"sine",.035);if(bs%4==0)nt(131*Math.pow(2,SC[bs%16]/12),.9,"triangle",.04);bs++},260)}
+// 曲ごとの音階・テンポ（game=遊ぶ時 / title=タイトル / mode=難易度選択）
+const TRK={
+  game:{sc:SC,base:262,step:260,bass:131},
+  title:{sc:[0,3,5,7,10,7,5,3,0,5,7,10,12,10,7,5],base:196,step:420,bass:98},
+  mode:{sc:[0,4,7,9,12,9,7,4,2,5,9,12,14,12,9,5],base:330,step:200,bass:165}
+};
+let BT="game";
+function bgm(k){
+  if(k&&k!=BT){BT=k;bs=0}
+  clearInterval(bgmI);bgmI=null;if(!S.bgm)return;ac();
+  const t=TRK[BT];
+  bgmI=setInterval(()=>{if(!S.bgm)return;const n=t.sc[bs%t.sc.length];nt(t.base*Math.pow(2,n/12),.35,"sine",.035);if(bs%4==0)nt(t.bass*Math.pow(2,n/12),.9,"triangle",.04);bs++},t.step)
+}
 function applySkin(){document.documentElement.dataset.skin=S.skin||""}
 
 // ---- トースト ----
@@ -650,8 +662,9 @@ applySkin();
   $("tm").innerHTML=[0,7,14,23].map((i,j)=>`<span style="animation-delay:${j*.2}s">${cr(i)}</span>`).join("");
   $("tst").textContent=st.dist||S.cert?`図鑑 ${st.dist}/24 ・ 認定 ${S.cert}回`:"タップで電気をためて、モンスターを集めよう";
   $("start").textContent=st.dist?"つづきから":"はじめる";
+  bgm("title");
   const startGame=()=>{
-    $("title").remove();ac();sfx("rare");bgm();
+    $("title").remove();ac();sfx("rare");bgm("game");
     if(off>0&&dt>60)toast(`おかえり! 留守のあいだに ${fmt(off)} たまった`);
     daily();save();render();setTimeout(checkStory,600);
   };
@@ -660,7 +673,7 @@ applySkin();
     $("modes").style.display="none";
     $("modes").innerHTML=MODES.map(m=>`<button class="btn mode-btn" data-mode="${m.k}"><span class="mode-mon">${cr(m.m)}</span>${m.n}<br><small>開始の電気 ${m.p}</small></button>`).join("");
     $("modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;const m=MODES.find(x=>x.k==b.dataset.mode);S.mode=m.k;S.p=m.p;save();startGame()};
-    $("start").onclick=()=>{$("start").style.display="none";$("modes").style.display="";};
+    $("start").onclick=()=>{$("start").style.display="none";$("modes").style.display="";bgm("mode");};
   }else{
     $("start").onclick=startGame;
     $("modes").remove();
