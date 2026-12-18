@@ -140,6 +140,16 @@ textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;borde
 .cd .cost{position:absolute;top:-9px;left:-9px;width:28px;height:28px;border-radius:50%;background:#ffd54a;color:#222;font-weight:900;display:flex;align-items:center;justify-content:center}
 .cd .cn{font-size:.72rem;font-weight:900;line-height:1.1;text-align:center}
 .cd small{font-size:.66rem;color:var(--c);font-weight:900}
+.cd.deal{animation:dealIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes dealIn{from{opacity:0;transform:translateY(60px) scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+.cd.use{animation:useCard .26s ease-in forwards;z-index:2}
+@keyframes useCard{0%{transform:none}40%{transform:translateY(-40px) scale(1.15)}100%{transform:translateY(-120px) scale(.5);opacity:0}}
+.cd:not(:disabled):hover{box-shadow:0 0 18px var(--c)}
+.cd:not(:disabled){animation:idleGlow 2.4s ease-in-out infinite}
+@keyframes idleGlow{0%,100%{box-shadow:0 0 8px color-mix(in srgb,var(--c) 50%,transparent)}50%{box-shadow:0 0 18px var(--c)}}
+.cd.deal:not(:disabled){animation:dealIn .45s cubic-bezier(.2,.9,.3,1.2) both,idleGlow 2.4s ease-in-out .5s infinite}
+.cd.use{animation:useCard .26s ease-in forwards}
+.cd .elt{font-size:.6rem;font-weight:900;padding:1px 6px;border-radius:99px;background:var(--c);color:#222}
 .bfoot{display:flex;gap:8px;justify-content:center;margin-top:auto}
 .bres{text-align:center;font-weight:900;min-height:2em}
 .bwin{font-size:1.5rem;font-weight:900;color:#ffd54a;animation:pop .5s}
@@ -362,7 +372,7 @@ function pst(){
 function btH(){
   const q=pst();
   const seg=`<div class="acts" style="margin:0 0 10px"><button class="btn sm ${sub==0?"":"sub"}" data-sub="0">ステージ</button><button class="btn sm ${sub==1?"":"sub"}" data-sub="1">部隊編成</button></div>`;
-  if(sub==0)return seg+`<div class="card up">${earth()}<div><b>地球の浄化 ${S.clr}/6</b><p>浄化するたびに全体の電気 +5%。弱点の属性で攻めるとダメージ2倍。</p></div></div>`+E.map((e,i)=>`<div class="card up"><div style="width:56px;flex:none">${en(i,i<S.clr)}</div><div><b>${e.n}</b>${i<S.clr?" ✓":""}<p>${e.d}</p><small class="ps">HP ${fmt(e.hp*modeHP())} ・ 弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div><button class="btn sm" data-go2="${i}" ${i>S.clr||!q.p.length?"disabled":""}>${i>S.clr?"🔒":"出撃"}</button></div>`).join("")+infH();
+  if(sub==0)return seg+`<div class="card up">${earth()}<div><b>地球の浄化 ${S.clr}/6</b><p>浄化するたびに全体の電気 +5%。</p><p class="ps" style="margin:4px 0 0">属性カード：ひかり＝攻撃 ／ かぜ＝守り ／ みず＝回復 ／ ねつ＝ひらめき。敵の弱点の属性で攻撃すると2倍。</p></div></div>`+E.map((e,i)=>`<div class="card up"><div style="width:56px;flex:none">${en(i,i<S.clr)}</div><div><b>${e.n}</b>${i<S.clr?" ✓":""}<p>${e.d}</p><small class="ps">HP ${fmt(e.hp*modeHP())} ・ 弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div><button class="btn sm" data-go2="${i}" ${i>S.clr||!q.p.length?"disabled":""}>${i>S.clr?"🔒":"出撃"}</button></div>`).join("")+infH();
   const own=S.own.map((o,i)=>({o,i})).filter(x=>x.o.lv).sort((a,b)=>pw(b.i)*b.o.lv-pw(a.i)*a.o.lv);
   return seg+`<div class="card"><b>部隊(${q.p.length}/${deckSize()})</b> <button class="btn sm sub" data-form="1">おすすめ編成</button><div class="slots">${[0,1,2,3,4,5].map(j=>`<span>${j>=deckSize()?"🔒":S.party[j]!==undefined?cr(S.party[j]):"+"}</span>`).join("")}</div><p class="ps" style="margin:0">手札3枚 ・ エネルギー3 ・ 10ターン以内に浄化</p></div>${own.length?`<div class="dex">${own.map(x=>`<button class="mc pm ${RAR[rar(x.i)]} ${S.party.includes(x.i)?"on":""}" data-pt="${x.i}">${cr(x.i)}${nm(x.i)}<br>Lv${x.o.lv}</button>`).join("")}</div>`:"<p class='ps'>まずはたまごをふ化しよう。</p>"}`;
 }
@@ -399,7 +409,7 @@ function renderBattle(){
    <div class="bstage"><div class="en ${b.fxs}" id="ben">${en(b.i,b.done&&b.hp<=0)}</div>${b.charge?`<div class="tele">⚠️ 力をためている…</div>`:""}</div>
    <div class="bpl"><span>あなた ❤ ${fmt(Math.max(0,Math.round(b.pl.hp)))}/${fmt(Math.round(b.pl.max))}${b.pl.sh>0?` 🛡 ${fmt(Math.round(b.pl.sh))}`:""}</span><div class="bar2"><i style="width:${plP}%;background:#4fd6a8"></i></div></div>
    <div class="bturn">ターン ${b.turn}/${b.maxTurn} ・ エネルギー ${"⚡".repeat(b.energy)||"0"}${b.buff?" ・ ✨ひらめき中":""}${b.stun?" ・ ⚡停電中":""}</div>
-   <div class="bhand">${b.hand.map((c,k)=>`<button class="cd" data-cd="${k}" style="--c:${CT[c.t].c}" ${c.cost>b.energy||b.done||b.busy?"disabled":""}><span class="cost">${c.cost}</span>${cr(c.id)}<span class="cn">${c.rar==3?"★":""}${nm(c.id)}</span><small>${cardText(c)}</small></button>`).join("")||"<p class='ps'>手札がありません</p>"}</div>
+   <div class="bhand">${b.hand.map((c,k)=>`<button class="cd deal" data-cd="${k}" style="--c:${EL[c.t].c};animation-delay:${k*.09}s" ${c.cost>b.energy||b.done||b.busy?"disabled":""}><span class="cost">${c.cost}</span>${cr(c.id)}<span class="cn">${c.rar==3?"★":""}${nm(c.id)}</span><span class="elt">${EL[c.t].n}属性</span><small>${CT[c.t].ic} ${cardText(c)}</small></button>`).join("")||"<p class='ps'>手札がありません</p>"}</div>
    <div class="bfoot">${b.done?"":`<button class="btn" data-end="1" ${b.busy?"disabled":""}>ターン終了</button>`}<button class="btn sub" data-flee="1" style="color:#fff">${b.done?"もどる":"にげる"}</button></div>
    ${b.res?`<div class="bres">${b.res}</div>`:""}`;
 }
@@ -408,7 +418,12 @@ function battleClick(e){
   if(e.target.closest("[data-flee]")){endB();return}
   if(b.done||b.busy)return;
   if(e.target.closest("[data-end]")){enemyTurn();return}
-  const cd=e.target.closest("[data-cd]");if(cd)playCard(+cd.dataset.cd);
+  const cd=e.target.closest("[data-cd]");
+  if(cd){
+    // カードを前に出してから使う
+    const k=+cd.dataset.cd;b.busy=true;cd.classList.add("use");
+    setTimeout(()=>{if(B!==b)return;b.busy=false;playCard(k)},260);
+  }
 }
 function playCard(k){
   const b=B,c=b.hand[k];if(!c||c.cost>b.energy)return;
@@ -417,16 +432,16 @@ function playCard(k){
     let d=cardVal(c)*(b.buff?1.5:1);b.buff=false;
     const weak=c.t==E[b.i].w,crit=Math.random()<.12;if(crit)d*=2;
     b.hp-=d;b.fxs="hit";
-    fx(`-${fmt(Math.round(d))}`,crit||weak?"dm cr":"dm","enemy");flash("#ff6b57");
+    fx(`-${fmt(Math.round(d))}`,crit||weak?"dm cr":"dm","enemy");flash(EL[c.t].c);
     b.res=`${weak?"弱点!! ":""}${crit?"CRITICAL! ":""}${nm(c.id)}の攻撃`;
   }else if(c.t==1){
     const v=cardVal(c);b.pl.sh=Math.min(b.pl.max,b.pl.sh+v);b.fxs="guard";
-    fx(`🛡+${fmt(Math.round(v))}`,"dm sh","player");flash("#5ab0ff");b.res=`${nm(c.id)}が守りを固めた`;
+    fx(`🛡+${fmt(Math.round(v))}`,"dm sh","player");flash(EL[c.t].c);b.res=`${nm(c.id)}が守りを固めた`;
   }else if(c.t==2){
     const v=cardVal(c),h=Math.min(v,b.pl.max-b.pl.hp);b.pl.hp+=h;b.fxs="heal";
-    fx(`+${fmt(Math.round(h))}`,"dm heal","player");flash("#4fd6a8");b.res=`${nm(c.id)}が回復!`;
+    fx(`+${fmt(Math.round(h))}`,"dm heal","player");flash(EL[c.t].c);b.res=`${nm(c.id)}が回復!`;
   }else{
-    b.buff=true;drawOne();b.fxs="heal";fx("✨UP","dm heal","enemy");flash("#c08cff");b.res=`${nm(c.id)}のひらめき! 次の攻撃+50%`;
+    b.buff=true;drawOne();b.fxs="heal";fx("✨UP","dm heal","enemy");flash(EL[c.t].c);b.res=`${nm(c.id)}のひらめき! 次の攻撃+50%`;
   }
   if(c.rar==3){b.stun=true;b.res+=" ・ ⚡停電!（敵は次の行動を失う）"}
   if(b.hp<=0){win();return}
