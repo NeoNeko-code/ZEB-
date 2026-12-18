@@ -652,13 +652,16 @@ applySkin();
     if(off>0&&dt>60)toast(`おかえり! 留守のあいだに ${fmt(off)} たまった`);
     daily();save();render();setTimeout(checkStory,600);
   };
-  $("start").onclick=startGame;
   if(!(st.dist||S.cert||S.eggs)){
-    // 新しく始めるときは、難易度を選んでから開始
-    $("start").style.display="none";
+    // 新しく始めるときは、「はじめる」の後に難易度を選んでから開始
+    $("modes").style.display="none";
     $("modes").innerHTML=MODES.map(m=>`<button class="btn" data-mode="${m.k}">${m.n}<br><small>開始の電気 ${m.p}</small></button>`).join("");
     $("modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;const m=MODES.find(x=>x.k==b.dataset.mode);S.mode=m.k;S.p=m.p;save();startGame()};
-  }else $("modes").remove();
+    $("start").onclick=()=>{$("start").style.display="none";$("modes").style.display="";};
+  }else{
+    $("start").onclick=startGame;
+    $("modes").remove();
+  }
 })();
 $("view").addEventListener("scroll",()=>$("app").classList.toggle("compact",$("view").scrollTop>60),{passive:true});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
