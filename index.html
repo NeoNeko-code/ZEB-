@@ -151,6 +151,7 @@ textarea{width:100%;font:inherit;user-select:text;-webkit-user-select:text;borde
 .cd.use{animation:useCard .26s ease-in forwards}
 .cd .elt{font-size:.6rem;font-weight:900;padding:1px 6px;border-radius:99px;background:var(--c);color:#222}
 .bfoot{display:flex;gap:8px;justify-content:center;margin-top:auto}
+.narr{background:#fff;color:#222;border-radius:14px;padding:8px 12px;font-weight:700;font-size:.85rem;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:dealIn .35s both}
 .bres{text-align:center;font-weight:900;min-height:2em}
 .bwin{font-size:1.5rem;font-weight:900;color:#ffd54a;animation:pop .5s}
 .blose{font-size:1.2rem;font-weight:900;color:#ff8a8a}
@@ -396,6 +397,9 @@ function startBattle(i,inf=false){
   const deck=shuffle(S.party.slice(0,deckSize()).filter(id=>S.own[id]&&S.own[id].lv).map(cardOf));
   B={i,inf,rk,hp:max,max,unit,turn:1,maxTurn:10,energy:3,pl:{hp:mx,max:mx,sh:0},deck,hand:[],disc:[],buff:false,stun:false,charge:false,done:false,busy:false,res:"",fxs:""};
   for(let k=0;k<3;k++)drawOne();
+  // 最初の浄化バトルだけ、ナレーターがヒントを話す
+  B.tut=S.clr==0&&!inf&&i==0;
+  if(B.tut)B.narr="はじめての浄化バトル! まずはカードをタップして使ってみよう。";
   const o=document.createElement("div");o.id="bt";o.innerHTML=`<div id="bbody"></div><div id="bfx"></div>`;
   o.onclick=battleClick;document.body.appendChild(o);
   sfx("alarm");vib(40);renderBattle();
@@ -406,7 +410,7 @@ function renderBattle(){
   $("bbody").innerHTML=`
    <div class="bhead"><b>${e.n}${b.inf?` 周回ランク${b.rk+1}`:""}</b><small>弱点 <b style="color:${EL[e.w].c}">${EL[e.w].n}</b></small></div>
    <div class="bar2 big"><i style="width:${hpP}%;background:#e0443a"></i></div>
-   <div class="bstage"><div class="en ${b.fxs}" id="ben">${en(b.i,b.done&&b.hp<=0)}</div>${b.charge?`<div class="tele">⚠️ 力をためている…</div>`:""}</div>
+   ${b.narr?`<div class="narr">🎙️ ${b.narr}</div>`:""}<div class="bstage"><div class="en ${b.fxs}" id="ben">${en(b.i,b.done&&b.hp<=0)}</div>${b.charge?`<div class="tele">⚠️ 力をためている…</div>`:""}</div>
    <div class="bpl"><span>あなた ❤ ${fmt(Math.max(0,Math.round(b.pl.hp)))}/${fmt(Math.round(b.pl.max))}${b.pl.sh>0?` 🛡 ${fmt(Math.round(b.pl.sh))}`:""}</span><div class="bar2"><i style="width:${plP}%;background:#4fd6a8"></i></div></div>
    <div class="bturn">ターン ${b.turn}/${b.maxTurn} ・ エネルギー ${"⚡".repeat(b.energy)||"0"}${b.buff?" ・ ✨ひらめき中":""}${b.stun?" ・ ⚡停電中":""}</div>
    <div class="bhand">${b.hand.map((c,k)=>`<button class="cd deal" data-cd="${k}" style="--c:${EL[c.t].c};animation-delay:${k*.09}s" ${c.cost>b.energy||b.done||b.busy?"disabled":""}><span class="cost">${c.cost}</span>${cr(c.id)}<span class="cn">${c.rar==3?"★":""}${nm(c.id)}</span><span class="elt">${EL[c.t].n}属性</span><small>${CT[c.t].ic} ${cardText(c)}</small></button>`).join("")||"<p class='ps'>手札がありません</p>"}</div>
@@ -444,6 +448,13 @@ function playCard(k){
     b.buff=true;drawOne();b.fxs="heal";fx("✨UP","dm heal","enemy");flash(EL[c.t].c);b.res=`${nm(c.id)}のひらめき! 次の攻撃+50%`;
   }
   if(c.rar==3){b.stun=true;b.res+=" ・ ⚡停電!（敵は次の行動を失う）"}
+  if(b.tut){
+    if(c.t==0)b.narr=c.t==E[b.i].w?"弱点を突いた! ダメージ2倍だよ。":"ひかりのカードは攻撃。敵の弱点の属性で攻撃すると2倍!";
+    else if(c.t==1)b.narr="かぜのカードは守り。盾で敵の攻撃を防げるよ。";
+    else if(c.t==2)b.narr="みずのカードは回復。体力を取り戻そう。";
+    else b.narr="ねつのカードはひらめき。次の攻撃が1.5倍になるよ。";
+    if(c.rar==3)b.narr="★のカードは停電! 敵の次の行動を止められるよ。";
+  }
   if(b.hp<=0){win();return}
   renderBattle();
   setTimeout(()=>{if(B===b)b.fxs=""},400);
@@ -453,7 +464,7 @@ function enemyTurn(){
   setTimeout(()=>{
     if(B!==b)return;
     if(b.stun){b.stun=false;b.res="敵は停電で動けない!"}
-    else if((b.turn-1)%3==1){b.charge=true;b.res="敵が力をためている…"}
+    else if((b.turn-1)%3==1){b.charge=true;b.res="敵が力をためている…";if(b.tut)b.narr="敵が力をためている! 次は大きな攻撃が来るよ。盾を用意しよう。"}
     else{
       const d=b.unit*.6*modeHP()*(b.charge?2:1);b.charge=false;
       const abs=Math.min(b.pl.sh,d);b.pl.sh-=abs;const dmg=d-abs;b.pl.hp-=dmg;
@@ -465,6 +476,7 @@ function enemyTurn(){
       if(B!==b)return;
       if(b.pl.hp<=0){lose();return}
       b.turn++;
+      if(b.tut&&b.turn==2)b.narr=`敵の弱点は${EL[E[b.i].w].n}属性。そのカードで攻撃すると2倍!`;
       if(b.turn>b.maxTurn){lose("時間切れ…");return}
       b.energy=3;b.pl.sh=0;b.busy=false;
       while(b.hand.length<3&&(b.deck.length||b.disc.length))drawOne();
